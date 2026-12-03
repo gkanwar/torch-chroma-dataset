@@ -41,7 +41,11 @@ class ChromaDataset(torch.utils.data.IterableDataset):
         L = action_kwargs['L']
         LT = action_kwargs['LT']
         # TODO: check that purgaug is compiled for these settings
-        self.scidac_shape = (*[L]*(Nd-1), LT, Nd, Nc, Nc)
+
+        # NOTE(OV): gauge config files (ILDG format, as writen by Chroma) store
+        #           the links in the order [t, z, y, x, mu, color, color];
+        #           the transpose below then gives [mu, x, y, z, t, color, color]
+        self.scidac_shape = (LT, *[L]*(Nd-1), Nd, Nc, Nc)
         self.transpose_axes = tuple(range(Nd, -1, -1)) + tuple(range(Nd+1, len(self.scidac_shape)))
         self.xml_kwargs = dict(
             # action params
