@@ -41,8 +41,10 @@ class ChromaDataset(torch.utils.data.IterableDataset):
         L = action_kwargs['L']
         LT = action_kwargs['LT']
         # TODO: check that purgaug is compiled for these settings
-        self.scidac_shape = (*[L]*(Nd-1), LT, Nd, Nc, Nc)
-        self.transpose_axes = tuple(range(Nd, -1, -1)) + tuple(range(Nd+1, len(self.scidac_shape)))
+
+        # NOTE(OV): `load_config` handles the ILDG file layout; see its docstring
+        self.L, self.LT, self.Nd, self.Nc = L, LT, Nd, Nc
+        
         self.xml_kwargs = dict(
             # action params
             beta=action_kwargs['beta'], L=L, LT=LT,
@@ -94,10 +96,10 @@ class ChromaDataset(torch.utils.data.IterableDataset):
         # TODO: map location for cached configs?
         n_cfg = self.xml_kwargs['n_prod'] // self.xml_kwargs['n_skip']
         self.ens = torch.tensor(np.stack([
-            pylime.load_gauge_field(
+            pylime.load_config(
                 f'{self.tmpdir.name}/train_cfg.lime{i}',
-                self.scidac_shape, double=self.chroma_double,
-            ).transpose(self.transpose_axes)
+                self.L, self.LT, self.Nd, self.Nc, double=self.chroma_double,
+            )
             for i in range(1, n_cfg+1)
         ]))
         _mem_mb = self.ens.untyped_storage().size()/(1024*1024)
